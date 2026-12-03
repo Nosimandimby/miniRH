@@ -99,21 +99,27 @@ fi
 echo "[2/3] Initialisation de la base de données…"
 "$PYTHON_CMD" seed.py
 
-# ---- Nettoyage ----
-pkill -f "uvicorn app.main:app" 2>/dev/null || true
+echo "[3/3] Démarrage des serveurs…"
+echo ""
+
+# Nettoyer les anciens processus
+pkill -f "uvicorn" 2>/dev/null || true
 pkill -f "vite" 2>/dev/null || true
 sleep 1
 
-# ---- Démarrage ----
-echo "[3/3] Démarrage des serveurs…"
-echo ""
+# Libérer les ports (si encore occupés)
+kill "$(lsof -ti:8000 2>/dev/null)" 2>/dev/null || true
+kill "$(lsof -ti:5173 2>/dev/null)" 2>/dev/null || true
+sleep 1
 
 cd "$MINIRH_DIR/backend"
 $UVICORN_CMD app.main:app --reload --host 0.0.0.0 --port 8000 &
 BACKEND_PID=$!
 
 cd "$MINIRH_DIR/frontend"
-npx vite --host 0.0.0.0 --port 5173 &
+echo "       Installation des dépendances frontend…"
+npm install --silent 2>/dev/null
+npx --yes vite --host 0.0.0.0 --port 5173 &
 FRONTEND_PID=$!
 
 echo "═══════════════════════════════════"
