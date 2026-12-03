@@ -27,6 +27,8 @@ Le script vérifie les prérequis, installe tout, et lance les deux serveurs :
 - **Backend** → http://localhost:8000
 - **Frontend** → http://localhost:5173
 
+> 💡 **Premier lancement** : si `pip` n'est pas installé, le script le télécharge et l'installe automatiquement.
+
 Appuyez sur `Ctrl+C` pour tout arrêter.
 
 ## Installation manuelle

@@ -25,12 +25,38 @@ elif command -v pip3 &>/dev/null; then
     PIP_CMD="pip3"
 elif command -v pip &>/dev/null; then
     PIP_CMD="pip"
-else
-    echo "❌ pip introuvable. Installe pip :"
+fi
+
+if [ -z "$PIP_CMD" ]; then
+    echo "  → pip introuvable. Installation de pip…"
+    if command -v curl &>/dev/null; then
+        curl -sS https://bootstrap.pypa.io/get-pip.py | python3 || true
+    elif command -v wget &>/dev/null; then
+        wget -qO- https://bootstrap.pypa.io/get-pip.py | python3 || true
+    else
+        echo "⚠️  curl/wget introuvable. Installation manuelle nécessaire :"
+        echo "   curl -sS https://bootstrap.pypa.io/get-pip.py | python3"
+    fi
+    # Re-vérifier après installation (dans le PATH et ~/.local/bin)
+    if python3 -m pip --version &>/dev/null; then
+        PIP_CMD="python3 -m pip"
+    elif command -v pip3 &>/dev/null; then
+        PIP_CMD="pip3"
+    elif command -v pip &>/dev/null; then
+        PIP_CMD="pip"
+    elif [ -f "$HOME/.local/bin/pip3" ]; then
+        PIP_CMD="$HOME/.local/bin/pip3"
+    elif [ -f "$HOME/.local/bin/pip" ]; then
+        PIP_CMD="$HOME/.local/bin/pip"
+    fi
+fi
+
+if [ -z "$PIP_CMD" ]; then
+    echo "❌ pip toujours introuvable. Installe-le manuellement :"
     echo "   curl -sS https://bootstrap.pypa.io/get-pip.py | python3"
     exit 1
 fi
-echo "  ✓ $(python3 -m pip --version 2>/dev/null || $PIP_CMD --version)"
+echo "  ✓ $(python3 -m pip --version 2>/dev/null || $PIP_CMD --version 2>/dev/null || echo pip)"
 
 if ! command -v node &>/dev/null; then
     echo "❌ Node.js introuvable. Installe Node 18+ : https://nodejs.org"
