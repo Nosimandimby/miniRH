@@ -7,7 +7,7 @@ echo "════════════════════════�
 echo "        MiniRH - Lancement"
 echo "═══════════════════════════════════"
 
-# ---- Vérifications préalables ----
+# ---- Vérifications ----
 echo ""
 echo "→ Vérification des prérequis…"
 
@@ -16,47 +16,6 @@ if ! command -v python3 &>/dev/null; then
     exit 1
 fi
 echo "  ✓ Python3 $(python3 --version | cut -d' ' -f2)"
-
-# Trouver pip (python3 -m pip, pip3, ou pip)
-PIP_CMD=""
-if python3 -m pip --version &>/dev/null; then
-    PIP_CMD="python3 -m pip"
-elif command -v pip3 &>/dev/null; then
-    PIP_CMD="pip3"
-elif command -v pip &>/dev/null; then
-    PIP_CMD="pip"
-fi
-
-if [ -z "$PIP_CMD" ]; then
-    echo "  → pip introuvable. Installation de pip…"
-    if command -v curl &>/dev/null; then
-        curl -sS https://bootstrap.pypa.io/get-pip.py | python3 || true
-    elif command -v wget &>/dev/null; then
-        wget -qO- https://bootstrap.pypa.io/get-pip.py | python3 || true
-    else
-        echo "⚠️  curl/wget introuvable. Installation manuelle nécessaire :"
-        echo "   curl -sS https://bootstrap.pypa.io/get-pip.py | python3"
-    fi
-    # Re-vérifier après installation (dans le PATH et ~/.local/bin)
-    if python3 -m pip --version &>/dev/null; then
-        PIP_CMD="python3 -m pip"
-    elif command -v pip3 &>/dev/null; then
-        PIP_CMD="pip3"
-    elif command -v pip &>/dev/null; then
-        PIP_CMD="pip"
-    elif [ -f "$HOME/.local/bin/pip3" ]; then
-        PIP_CMD="$HOME/.local/bin/pip3"
-    elif [ -f "$HOME/.local/bin/pip" ]; then
-        PIP_CMD="$HOME/.local/bin/pip"
-    fi
-fi
-
-if [ -z "$PIP_CMD" ]; then
-    echo "❌ pip toujours introuvable. Installe-le manuellement :"
-    echo "   curl -sS https://bootstrap.pypa.io/get-pip.py | python3"
-    exit 1
-fi
-echo "  ✓ $(python3 -m pip --version 2>/dev/null || $PIP_CMD --version 2>/dev/null || echo pip)"
 
 if ! command -v node &>/dev/null; then
     echo "❌ Node.js introuvable. Installe Node 18+ : https://nodejs.org"
@@ -80,21 +39,49 @@ if [ ! -f ".env" ]; then
     echo "       Fichier .env créé"
 fi
 
-# Tentative d'installation (--break-system-packages nécessaire sur Ubuntu 24+)
+# Détection pip
+PIP="python3 -m pip"
+if ! python3 -m pip --version &>/dev/null; then
+    PIP="pip3"
+    if ! command -v pip3 &>/dev/null; then
+        PIP="pip"
+        if ! command -v pip &>/dev/null; then
+            echo "       Installation de pip…"
+            if command -v curl &>/dev/null; then
+                curl -sS https://bootstrap.pypa.io/get-pip.py | python3
+            elif command -v wget &>/dev/null; then
+                wget -qO- https://bootstrap.pypa.io/get-pip.py | python3
+            else
+                echo "❌ curl/wget introuvable. Installe pip manuellement :"
+                echo "   curl -sS https://bootstrap.pypa.io/get-pip.py | python3"
+                exit 1
+            fi
+            PIP="python3 -m pip"
+        fi
+    fi
+fi
+
 echo "       Installation des packages Python…"
-$PIP_CMD install -q -r requirements.txt --break-system-packages --user 2>/dev/null || \
-$PIP_CMD install -q -r requirements.txt 2>/dev/null || \
-$PIP_CMD install -q -r requirements.txt --user
+# Tentatives d'installation (plusieurs méthodes pour compatibilité)
+$PIP install -q -r requirements.txt --break-system-packages 2>/dev/null || \
+$PIP install -q -r requirements.txt 2>/dev/null || \
+$PIP install -q -r requirements.txt --user 2>/dev/null || {
+    echo "❌ Échec de l'installation des dépendances Python."
+    echo "   Essaie manuellement : cd backend && pip install -r requirements.txt"
+    exit 1
+}
 
 echo "[2/3] Initialisation de la base de données…"
 python3 seed.py
 
-echo "[3/3] Démarrage des serveurs…"
-
-# Nettoyer les anciens processus
+# ---- Nettoyage anciens processus ----
 pkill -f "uvicorn app.main:app" 2>/dev/null || true
 pkill -f "vite" 2>/dev/null || true
 sleep 1
+
+# ---- Démarrage ----
+echo "[3/3] Démarrage des serveurs…"
+echo ""
 
 cd "$MINIRH_DIR/backend"
 python3 -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000 &
@@ -104,7 +91,6 @@ cd "$MINIRH_DIR/frontend"
 npx vite --host 0.0.0.0 --port 5173 &
 FRONTEND_PID=$!
 
-echo ""
 echo "═══════════════════════════════════"
 echo "  Backend  → http://localhost:8000"
 echo "  Frontend → http://localhost:5173"
