@@ -1,0 +1,16 @@
+[Unit]
+Description=MiniRH - Gestion des congés
+After=network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=%i
+WorkingDirectory=/home/%i/miniRH
+ExecStart=/home/%i/miniRH/start.sh
+ExecStop=/usr/bin/pkill -f "uvicorn" && /usr/bin/pkill -f "vite"
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

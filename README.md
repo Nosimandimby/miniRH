@@ -63,7 +63,68 @@ npm install
 npm run dev
 ```
 
-## Identifiants de test
+### Frontend
+
+```bash
+cd minirh/frontend
+npm install
+npm run dev
+```
+
+## Service au démarrage (systemd)
+
+L'application peut être lancée automatiquement au démarrage du système avec systemd.
+
+### 1. Première installation
+
+Exécute `start.sh` une fois pour créer le venv et la base de données :
+
+```bash
+cd miniRH
+bash start.sh
+# Une fois les serveurs lancés, arrête avec Ctrl+C
+```
+
+### 2. Configuration des services
+
+Remplace `USERNAME` par ton nom d'utilisateur dans les fichiers `.service` :
+
+```bash
+cd miniRH
+sed -i "s/USERNAME/$(whoami)/g" minirh-backend.service minirh-frontend.service
+```
+
+### 3. Installation des services
+
+```bash
+sudo cp minirh-backend.service /etc/systemd/system/
+sudo cp minirh-frontend.service /etc/systemd/system/
+sudo systemctl daemon-reload
+```
+
+### 4. Démarrage et activation au boot
+
+```bash
+sudo systemctl enable minirh-backend minirh-frontend
+sudo systemctl start minirh-backend minirh-frontend
+```
+
+### 5. Vérification
+
+```bash
+sudo systemctl status minirh-backend
+sudo systemctl status minirh-frontend
+```
+
+### 6. Gestion
+
+```bash
+sudo systemctl stop minirh-backend    # Arrêter
+sudo systemctl restart minirh-backend # Redémarrer
+sudo journalctl -u minirh-backend     # Voir les logs
+```
+
+> ⚠️ Le backend écoute sur le **port 8000** en mode service (pas de détection automatique). Assure-toi qu'il est libre avant d'activer les services.
 
 | Rôle       | Nom   | Mot de passe |
 |------------|-------|-------------|

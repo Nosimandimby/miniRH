@@ -1,0 +1,17 @@
+[Unit]
+Description=MiniRH - Frontend (Vite)
+After=network.target minirh-backend.service
+BindsTo=minirh-backend.service
+
+[Service]
+Type=simple
+User=USERNAME
+WorkingDirectory=/home/USERNAME/miniRH/frontend
+ExecStart=/usr/bin/npx vite --host 0.0.0.0 --port 5173
+ExecStop=/usr/bin/kill $MAINPID
+Restart=on-failure
+RestartSec=5
+Environment=BACKEND_PORT=8000
+
+[Install]
+WantedBy=multi-user.target
