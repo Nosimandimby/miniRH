@@ -28,6 +28,7 @@ Le script vérifie les prérequis, installe tout, et lance les deux serveurs :
 - **Frontend** → http://localhost:5173
 
 > 💡 **Premier lancement** : si `pip` n'est pas installé, le script le télécharge et l'installe automatiquement.
+> ⚠️ **Ubuntu/Debian 24+ (PEP 668)** : le script crée automatiquement un environnement virtuel (`venv/`) pour contourner la restriction système. Tout est isolé, rien n'est installé globalement.
 
 Appuyez sur `Ctrl+C` pour tout arrêter.
 

@@ -39,42 +39,67 @@ if [ ! -f ".env" ]; then
     echo "       Fichier .env créé"
 fi
 
-# Détection pip
-PIP="python3 -m pip"
-if ! python3 -m pip --version &>/dev/null; then
-    PIP="pip3"
-    if ! command -v pip3 &>/dev/null; then
-        PIP="pip"
-        if ! command -v pip &>/dev/null; then
-            echo "       Installation de pip…"
-            if command -v curl &>/dev/null; then
-                curl -sS https://bootstrap.pypa.io/get-pip.py | python3
-            elif command -v wget &>/dev/null; then
-                wget -qO- https://bootstrap.pypa.io/get-pip.py | python3
-            else
-                echo "❌ curl/wget introuvable. Installe pip manuellement :"
-                echo "   curl -sS https://bootstrap.pypa.io/get-pip.py | python3"
-                exit 1
-            fi
-            PIP="python3 -m pip"
-        fi
-    fi
+# ─── Environnement virtuel ───
+VENV_DIR="$MINIRH_DIR/backend/venv"
+VENV_PYTHON="$VENV_DIR/bin/python3"
+if [ ! -f "$VENV_PYTHON" ]; then
+    VENV_PYTHON="$VENV_DIR/bin/python"
 fi
 
-echo "       Installation des packages Python…"
-# Tentatives d'installation (plusieurs méthodes pour compatibilité)
-$PIP install -q -r requirements.txt --break-system-packages 2>/dev/null || \
-$PIP install -q -r requirements.txt 2>/dev/null || \
-$PIP install -q -r requirements.txt --user 2>/dev/null || {
-    echo "❌ Échec de l'installation des dépendances Python."
-    echo "   Essaie manuellement : cd backend && pip install -r requirements.txt"
-    exit 1
-}
+if [ -d "$VENV_DIR" ]; then
+    echo "       Environnement virtuel existant"
+else
+    echo "       Création de l'environnement virtuel…"
+    # --without-pip fonctionne même quand ensurepip n'est pas disponible
+    python3 -m venv "$VENV_DIR" --without-pip 2>/dev/null || \
+    python3 -m venv "$VENV_DIR" 2>/dev/null || {
+        echo "⚠️  Échec de la création du venv. Installation directe…"
+    }
+fi
+
+# ─── Pip dans le venv ───
+VENV_PIP="$VENV_DIR/bin/pip3"
+[ -f "$VENV_PIP" ] || VENV_PIP="$VENV_DIR/bin/pip"
+
+if [ -d "$VENV_DIR" ] && [ ! -f "$VENV_PIP" ] && [ -f "$VENV_PYTHON" ]; then
+    echo "       Installation de pip dans le venv…"
+    # get-pip.py fonctionne dans un venv (pas de PEP 668 à l'intérieur)
+    if command -v curl &>/dev/null; then
+        curl -sS https://bootstrap.pypa.io/get-pip.py | "$VENV_PYTHON" 2>/dev/null || true
+    elif command -v wget &>/dev/null; then
+        wget -qO- https://bootstrap.pypa.io/get-pip.py | "$VENV_PYTHON" 2>/dev/null || true
+    fi
+    # Re-trouver pip
+    [ -f "$VENV_DIR/bin/pip3" ] && VENV_PIP="$VENV_DIR/bin/pip3"
+    [ -f "$VENV_DIR/bin/pip" ] && VENV_PIP="$VENV_DIR/bin/pip"
+fi
+
+# ─── Installation des dépendances ───
+if [ -f "$VENV_PIP" ]; then
+    echo "       Installation des packages (venv)…"
+    "$VENV_PIP" install -q -r requirements.txt
+    PYTHON_CMD="$VENV_PYTHON"
+    UVICORN_CMD="$VENV_PYTHON -m uvicorn"
+else
+    echo "       Installation des packages (système)…"
+    PYTHON_CMD="python3"
+    UVICORN_CMD="python3 -m uvicorn"
+    # Essayer toutes les méthodes pour l'installation système
+    pip3 install -q -r requirements.txt --break-system-packages 2>/dev/null || \
+    python3 -m pip install -q -r requirements.txt --break-system-packages 2>/dev/null || \
+    pip install -q -r requirements.txt --break-system-packages 2>/dev/null || \
+    pip3 install -q -r requirements.txt --user 2>/dev/null || \
+    python3 -m pip install -q -r requirements.txt --user 2>/dev/null || {
+        echo "❌ Échec de l'installation des dépendances."
+        echo "   Essaie manuellement : cd backend && pip install -r requirements.txt"
+        exit 1
+    }
+fi
 
 echo "[2/3] Initialisation de la base de données…"
-python3 seed.py
+"$PYTHON_CMD" seed.py
 
-# ---- Nettoyage anciens processus ----
+# ---- Nettoyage ----
 pkill -f "uvicorn app.main:app" 2>/dev/null || true
 pkill -f "vite" 2>/dev/null || true
 sleep 1
@@ -84,7 +109,7 @@ echo "[3/3] Démarrage des serveurs…"
 echo ""
 
 cd "$MINIRH_DIR/backend"
-python3 -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000 &
+$UVICORN_CMD app.main:app --reload --host 0.0.0.0 --port 8000 &
 BACKEND_PID=$!
 
 cd "$MINIRH_DIR/frontend"
