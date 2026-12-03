@@ -24,10 +24,10 @@ bash start.sh
 ```
 
 Le script vérifie les prérequis, installe tout, et lance les deux serveurs :
-- **Backend** → http://localhost:8000
+- **Backend** → port auto-détecté (8000, 8001, …)
 - **Frontend** → http://localhost:5173
 
-> 💡 **Premier lancement** : si `pip` n'est pas installé, le script le télécharge et l'installe automatiquement.
+> 💡 **Port automatique** : si le port 8000 est déjà utilisé, le script prend le premier port libre suivant (8001, 8002…).
 > ⚠️ **Ubuntu/Debian 24+ (PEP 668)** : le script crée automatiquement un environnement virtuel (`venv/`) pour contourner la restriction système. Tout est isolé, rien n'est installé globalement.
 
 Appuyez sur `Ctrl+C` pour tout arrêter.

@@ -107,13 +107,33 @@ pkill -f "uvicorn" 2>/dev/null || true
 pkill -f "vite" 2>/dev/null || true
 sleep 1
 
-# Libérer les ports (si encore occupés)
-kill "$(lsof -ti:8000 2>/dev/null)" 2>/dev/null || true
-kill "$(lsof -ti:5173 2>/dev/null)" 2>/dev/null || true
-sleep 1
+# Détection d'un port libre (à partir de 8000)
+find_free_port() {
+    local port=8000
+    while true; do
+        if command -v ss &>/dev/null; then
+            ss -tlnp 2>/dev/null | grep -q ":$port " || break
+        elif command -v lsof &>/dev/null; then
+            lsof -i:"$port" &>/dev/null || break
+        else
+            # Test simple via Python (fonctionne partout)
+            python3 -c "import socket; s=socket.socket(); s.bind(('', $port)); s.close()" 2>/dev/null && break
+        fi
+        port=$((port + 1))
+        if [ "$port" -gt 8020 ]; then
+            port=8000
+            break
+        fi
+    done
+    echo "$port"
+}
+
+BACKEND_PORT=$(find_free_port)
+export BACKEND_PORT
+echo "       Port backend : $BACKEND_PORT"
 
 cd "$MINIRH_DIR/backend"
-$UVICORN_CMD app.main:app --reload --host 0.0.0.0 --port 8000 &
+$UVICORN_CMD app.main:app --reload --host 0.0.0.0 --port "$BACKEND_PORT" &
 BACKEND_PID=$!
 
 cd "$MINIRH_DIR/frontend"
@@ -123,7 +143,7 @@ npx --yes vite --host 0.0.0.0 --port 5173 &
 FRONTEND_PID=$!
 
 echo "═══════════════════════════════════"
-echo "  Backend  → http://localhost:8000"
+echo "  Backend  → http://localhost:$BACKEND_PORT"
 echo "  Frontend → http://localhost:5173"
 echo "═══════════════════════════════════"
 echo ""
