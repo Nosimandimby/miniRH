@@ -10,37 +10,50 @@ Application de gestion des congés (Mini Ressources Humaines).
 
 ## Prérequis
 
-- Python 3.11 ou supérieur
-- Node.js 18 ou supérieur
-- npm
+- **Python 3.11+** — [Télécharger](https://python.org)
+- **Node.js 18+** — [Télécharger](https://nodejs.org)
+- **npm** (inclus avec Node.js)
+- **Git** — [Télécharger](https://git-scm.com)
 
-## Installation et lancement
-
-### Une seule commande (recommandé)
+## Installation et lancement (1 commande)
 
 ```bash
+git clone <url-du-depot> minirh
 cd minirh
 bash start.sh
 ```
 
-Le script installe les dépendances, initialise la base de données, et lance les deux serveurs :
+Le script vérifie les prérequis, installe tout, et lance les deux serveurs :
 - **Backend** → http://localhost:8000
 - **Frontend** → http://localhost:5173
 
 Appuyez sur `Ctrl+C` pour tout arrêter.
 
-### Manuellement
+## Installation manuelle
 
-**Backend :**
+### Backend
+
 ```bash
 cd minirh/backend
+
+# Installer les dépendances Python
 pip install -r requirements.txt
+
+# Si vous êtes sur Ubuntu 24+ (PEP 668) :
+pip install -r requirements.txt --break-system-packages --user
+
+# Copier la configuration
 cp .env.example .env
+
+# Créer le compte admin
 python seed.py
+
+# Lancer le serveur
 uvicorn app.main:app --reload
 ```
 
-**Frontend (autre terminal) :**
+### Frontend
+
 ```bash
 cd minirh/frontend
 npm install
@@ -53,6 +66,8 @@ npm run dev
 |------------|-------|-------------|
 | Admin      | admin | admin123    |
 
+Après connexion, créez d'autres utilisateurs depuis l'interface admin.
+
 ## Endpoints API
 
 | Méthode | Endpoint                    | Rôle requis       | Description                              |
@@ -60,13 +75,14 @@ npm run dev
 | GET     | /health                     | Public            | Health check                             |
 | POST    | /auth/login                 | Public            | Connexion et obtention du token JWT      |
 | GET     | /auth/me                    | Authentifié       | Infos de l'utilisateur connecté          |
-| GET     | /users                      | Admin             | Liste tous les utilisateurs              |
+| GET     | /users                      | Direction/Admin   | Liste tous les utilisateurs              |
 | POST    | /users                      | Admin             | Créer un utilisateur                     |
 | PATCH   | /users/{id}                 | Admin             | Modifier un utilisateur                  |
-| DELETE  | /users/{id}                 | Admin             | Désactiver un utilisateur                |
+| DELETE  | /users/{id}                 | Admin             | Supprimer un utilisateur et ses congés   |
 | GET     | /leaves                     | Authentifié       | Lister congés (personnel : les siens)    |
 | POST    | /leaves                     | Authentifié       | Créer une demande de congé (pour soi)    |
 | POST    | /leaves/for-user            | Direction/Admin   | Créer un congé pour un personnel         |
+| DELETE  | /leaves/{id}                | Direction/Admin   | Supprimer un congé                       |
 | PATCH   | /leaves/{id}/validate       | Direction/Admin   | Valider un congé                         |
 | PATCH   | /leaves/{id}/reject         | Direction/Admin   | Refuser un congé (commentaire requis)    |
 | GET     | /leaves/balance/{user_id}   | Authentifié       | Solde de congés (personnel : le sien)    |
@@ -85,26 +101,27 @@ npm run dev
 9. **Déconnexion** → login en tant que `dupont`
 10. **Voir le solde mis à jour** (congés utilisés qui augmentent)
 11. **Déconnexion** → login en tant que `admin`
-12. **Désactiver** `dupont` depuis l'onglet Utilisateurs
+12. **Supprimer** `dupont` depuis l'onglet Utilisateurs
 
 ## Structure du projet
 
 ```
 minirh/
-├── start.sh                    # Lancement en une commande
+├── .gitignore                   # Fichiers ignorés par Git
+├── start.sh                     # Lancement en une commande
 ├── backend/
 │   ├── app/
 │   │   ├── __init__.py
-│   │   ├── main.py             # Point d'entrée FastAPI
-│   │   ├── database.py         # Configuration SQLAlchemy
-│   │   ├── models.py           # Modèles User et Leave
-│   │   ├── schemas.py          # Schémas Pydantic
-│   │   ├── auth.py             # Authentification JWT + dépendances
+│   │   ├── main.py              # Point d'entrée FastAPI
+│   │   ├── database.py          # Configuration SQLAlchemy
+│   │   ├── models.py            # Modèles User et Leave
+│   │   ├── schemas.py           # Schémas Pydantic
+│   │   ├── auth.py              # Authentification JWT + dépendances
 │   │   └── routers/
 │   │       ├── __init__.py
-│   │       ├── users.py        # CRUD utilisateurs
-│   │       └── leaves.py       # Gestion des congés
-│   ├── seed.py                 # Création admin par défaut
+│   │       ├── users.py         # CRUD utilisateurs
+│   │       └── leaves.py        # Gestion des congés
+│   ├── seed.py                  # Création admin par défaut
 │   ├── requirements.txt
 │   └── .env.example
 ├── frontend/
